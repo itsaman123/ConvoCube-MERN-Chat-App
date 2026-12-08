@@ -3,11 +3,15 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import styled from "styled-components";
+import { motion } from "framer-motion";
 import { allUsersRoute, host } from "../utils/APIRoutes";
 import ChatContainer from "../components/ChatContainer";
 import Contacts from "../components/Contacts";
 import Welcome from "../components/Welcome";
 import TopNavbar from "../components/TopNavbar";
+import ThreeBackground from "../components/three/ThreeBackground";
+import { ClickSpark } from "../components/reactbits";
+
 export default function Chat() {
   const navigate = useNavigate();
   const socket = useRef();
@@ -15,6 +19,13 @@ export default function Chat() {
   const [currentChat, setCurrentChat] = useState(undefined);
   const [currentUser, setCurrentUser] = useState(undefined);
   const [showMobileContacts, setShowMobileContacts] = useState(true);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 719);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 719);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const checkUser = async () => {
@@ -30,13 +41,13 @@ export default function Chat() {
     };
     checkUser();
   }, [navigate]);
+
   useEffect(() => {
     if (currentUser) {
       socket.current = io(host);
       socket.current.emit("add-user", currentUser._id);
     }
 
-    // Cleanup function
     return () => {
       if (socket.current) {
         socket.current.disconnect();
@@ -49,7 +60,7 @@ export default function Chat() {
       if (currentUser) {
         if (currentUser.isAvatarImageSet) {
           const data = await axios.get(`${allUsersRoute}/${currentUser._id}`);
-          setContacts(data.data)
+          setContacts(data.data);
         } else {
           navigate("/setAvatar");
         }
@@ -70,71 +81,84 @@ export default function Chat() {
     setCurrentChat(undefined);
   };
 
-  const isMobile = window.innerWidth <= 719;
-
   return (
     <>
-      <Container>
-        <TopNavbar />
-        <div className="container">
-          {isMobile ? (
-            showMobileContacts ? (
-              <Contacts contacts={contacts} changeChat={handleChatChange} />
+      <ThreeBackground intensity={0.7} />
+      <ClickSpark sparkColor="#2563EB">
+        <Container>
+          <TopNavbar />
+          <motion.div
+            className="container"
+            initial={{ opacity: 0, y: 14, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {isMobile ? (
+              showMobileContacts ? (
+                <Contacts contacts={contacts} changeChat={handleChatChange} />
+              ) : (
+                <div
+                  style={{ width: "100%", height: "100%", position: "relative" }}
+                >
+                  {currentChat === undefined ? (
+                    <Welcome />
+                  ) : (
+                    <ChatContainer
+                      currentChat={currentChat}
+                      socket={socket}
+                      showMobileBackButton={true}
+                      onMobileBack={handleBackToContacts}
+                    />
+                  )}
+                </div>
+              )
             ) : (
-              <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+              <>
+                <Contacts contacts={contacts} changeChat={handleChatChange} />
                 {currentChat === undefined ? (
                   <Welcome />
                 ) : (
-                  <ChatContainer
-                    currentChat={currentChat}
-                    socket={socket}
-                    showMobileBackButton={true}
-                    onMobileBack={handleBackToContacts}
-                  />
+                  <ChatContainer currentChat={currentChat} socket={socket} />
                 )}
-              </div>
-            )
-          ) : (
-            <>
-              <Contacts contacts={contacts} changeChat={handleChatChange} />
-              {currentChat === undefined ? (
-                <Welcome />
-              ) : (
-                <ChatContainer currentChat={currentChat} socket={socket} />
-              )}
-            </>
-          )}
-        </div>
-      </Container>
+              </>
+            )}
+          </motion.div>
+        </Container>
+      </ClickSpark>
     </>
   );
 }
 
-// background-color: #172e2b;
-// background-color: #0c1715;
 const Container = styled.div`
   height: 100vh;
   width: 100vw;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: #000000;
-  gap: 1rem;
   align-items: center;
+  position: relative;
+  z-index: 1;
+  padding: 1.25rem;
 
   .container {
-    height: 99vh;
-    width: 98vw;
-    background: #000000;
-    box-shadow: 0 8px 32px 0 #8E75F033;
+    height: 94vh;
+    width: 96vw;
+    max-width: 1480px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 24px 60px -15px rgba(37, 99, 235, 0.16),
+      0 6px 20px -6px rgba(15, 23, 42, 0.06);
     border-radius: 24px;
     display: grid;
-    grid-template-columns: 25% 75%;
-    border: 1.5px solid #8E75F0;
-    backdrop-filter: blur(8px);
+    grid-template-columns: 28% 72%;
+    border: 1px solid rgba(37, 99, 235, 0.16);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    overflow: hidden;
+
     @media screen and (min-width: 720px) and (max-width: 1080px) {
-      grid-template-columns: 45% 55%;
+      grid-template-columns: 38% 62%;
     }
+
     @media screen and (max-width: 719px) {
       display: flex;
       flex-direction: column;
@@ -146,18 +170,20 @@ const Container = styled.div`
       box-shadow: none;
       border: none;
       padding: 0;
-      background: #000000;
+      background: #ffffff;
     }
   }
+
   @media screen and (max-width: 719px) {
+    padding: 0;
     height: 100vh;
     width: 100vw;
     min-height: 100vh;
     max-height: 100vh;
-    gap: 0;
     align-items: stretch;
     justify-content: stretch;
-    .container > div, .container > .contacts {
+    .container > div,
+    .container > .contacts {
       height: 100vh !important;
       min-height: 100vh !important;
       max-height: 100vh !important;
@@ -167,7 +193,3 @@ const Container = styled.div`
     }
   }
 `;
-
-
-
-

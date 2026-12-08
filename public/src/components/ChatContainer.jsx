@@ -6,12 +6,25 @@ import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 import { sendMessageRoute, recieveMessageRoute } from "../utils/APIRoutes";
 import UserAvatar from "./UserAvatar";
-import { FaCheck, FaCheckDouble, FaRegCopy, FaReply } from "react-icons/fa";
+import {
+  FaCheck,
+  FaCheckDouble,
+  FaRegCopy,
+  FaReply,
+  FaArrowLeft,
+  FaTimes,
+} from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { motion, AnimatePresence } from "framer-motion";
 
-export default function ChatContainer({ currentChat, socket, showMobileBackButton, onMobileBack }) {
+export default function ChatContainer({
+  currentChat,
+  socket,
+  showMobileBackButton,
+  onMobileBack,
+}) {
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
   const [typingTimeout, setTypingTimeout] = useState(null);
@@ -39,39 +52,33 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
   useEffect(() => {
     if (socket.current) {
       const handleMsgReceive = (data) => {
-        // Check if this message is for the current chat
         if (currentChat.isGroup) {
-          // For group messages, check if the 'to' field matches current group
           if (data.to === currentChat._id) {
             setArrivalMessage({
               fromSelf: false,
               message: data.msg,
               status: data.status,
-              from: data.from
+              from: data.from,
             });
           }
         } else {
-          // For individual messages, check if the 'from' field matches current chat
           if (data.from === currentChat._id) {
             setArrivalMessage({
               fromSelf: false,
               message: data.msg,
               status: data.status,
-              from: data.from
+              from: data.from,
             });
-
           }
         }
       };
 
       const handleUserTyping = (data) => {
         if (currentChat.isGroup) {
-          // For group typing, check if it's for the current group
           if (data.to === currentChat._id) {
             setIsTyping(true);
           }
         } else {
-          // For individual typing
           if (data.from === currentChat._id) {
             setIsTyping(true);
           }
@@ -80,12 +87,10 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
 
       const handleUserStoppedTyping = (data) => {
         if (currentChat.isGroup) {
-          // For group typing, check if it's for the current group
           if (data.to === currentChat._id) {
             setIsTyping(false);
           }
         } else {
-          // For individual typing
           if (data.from === currentChat._id) {
             setIsTyping(false);
           }
@@ -93,26 +98,14 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
       };
 
       const handleMsgDelivered = (data) => {
-        if (currentChat.isGroup) {
-          if (data.to === currentChat._id) {
-            updateMessageStatus(data.messageId, "delivered");
-          }
-        } else {
-          if (data.to === currentChat._id) {
-            updateMessageStatus(data.messageId, "delivered");
-          }
+        if (data.to === currentChat._id) {
+          updateMessageStatus(data.messageId, "delivered");
         }
       };
 
       const handleMsgSeen = (data) => {
-        if (currentChat.isGroup) {
-          if (data.to === currentChat._id) {
-            updateMessageStatus(data.messageId, "seen");
-          }
-        } else {
-          if (data.to === currentChat._id) {
-            updateMessageStatus(data.messageId, "seen");
-          }
+        if (data.to === currentChat._id) {
+          updateMessageStatus(data.messageId, "seen");
         }
       };
 
@@ -122,7 +115,6 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
       socket.current.on("msg-delivered", handleMsgDelivered);
       socket.current.on("msg-seen", handleMsgSeen);
 
-      // Cleanup function
       return () => {
         if (socket.current) {
           socket.current.off("msg-recieve", handleMsgReceive);
@@ -133,11 +125,11 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
         }
       };
     }
-  }, [currentChat]);
+  }, [currentChat, socket]);
 
   const updateMessageStatus = (messageId, status) => {
-    setMessages(prevMessages =>
-      prevMessages.map(msg =>
+    setMessages((prevMessages) =>
+      prevMessages.map((msg) =>
         msg._id === messageId ? { ...msg, status } : msg
       )
     );
@@ -145,7 +137,11 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
 
   const handleCopyMessage = (text) => {
     navigator.clipboard.writeText(text);
-    toast.success("Message copied!", { position: "bottom-right", autoClose: 2000, theme: "dark" });
+    toast.success("Message copied!", {
+      position: "bottom-right",
+      autoClose: 2000,
+      theme: "light",
+    });
   };
 
   const handleReplyMessage = (message) => {
@@ -170,7 +166,7 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
       replyTo: replyTo ? replyTo._id : null,
     });
 
-    const response = await axios.post(sendMessageRoute, {
+    await axios.post(sendMessageRoute, {
       from: data._id,
       to: currentChat._id,
       message: msg,
@@ -178,12 +174,11 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
       replyTo: replyTo ? replyTo._id : null,
     });
 
-    // Add the message to local state with "sent" status since it's now in the database
     const msgs = [...messages];
     msgs.push({
       fromSelf: true,
       message: msg,
-      status: "sent", // Set to "sent" since it's now stored in database
+      status: "sent",
       _id: messageId,
       replyTo: replyTo ? { ...replyTo } : null,
     });
@@ -200,23 +195,21 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
   }, [messages]);
 
   const handleTyping = () => {
-    if (socket.current) {
+    if (socket.current && currentUser) {
       socket.current.emit("typing", {
         to: currentChat._id,
         from: currentUser._id,
-        isTyping: true
+        isTyping: true,
       });
 
-      // Clear existing timeout
       if (typingTimeout) {
         clearTimeout(typingTimeout);
       }
 
-      // Set new timeout
       const timeout = setTimeout(() => {
         socket.current.emit("stop-typing", {
           to: currentChat._id,
-          from: currentUser._id
+          from: currentUser._id,
         });
       }, 2000);
 
@@ -227,9 +220,8 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
   const renderMessageStatus = (status) => {
     switch (status) {
       case "sending":
-        return <FaCheck cclassName="status-icon" />;
       case "sent":
-        return <FaCheck cclassName="status-icon" />;
+        return <FaCheck className="status-icon" />;
       case "delivered":
         return <FaCheckDouble className="status-icon" />;
       case "seen":
@@ -247,7 +239,6 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
     }
   };
 
-  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
       if (typingTimeout) {
@@ -260,50 +251,77 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
     <Container>
       <div className="chat-header">
         <div className="user-details">
-          {/* Mobile back button */}
           {showMobileBackButton && (
             <button
               className="mobile-back-btn"
               onClick={onMobileBack}
               aria-label="Back to contacts"
             >
-              <span className="arrow-icon">&#11013;</span>
+              <FaArrowLeft />
             </button>
           )}
-          <UserAvatar image={currentChat.avatarImage || currentChat.avatar} onClick={handleChatUserProfile} name={currentChat.isGroup ? currentChat.name : currentChat.username} />
-          <div className="username">
-            <h3>{currentChat.isGroup ? currentChat.name : currentChat.username}</h3>
-            {isTyping && <span className="typing-indicator">typing...</span>}
-            {currentChat.isGroup && currentChat.members && (
-              <div className="group-members" style={{ marginTop: '0.3rem', fontSize: '0.9rem', color: '#ffffff', fontWeight: 500 }}>
-                {currentChat.members.map(m => m.username).join(', ')}
-              </div>
+          <UserAvatar
+            image={currentChat.avatarImage || currentChat.avatar}
+            onClick={handleChatUserProfile}
+            name={currentChat.isGroup ? currentChat.name : currentChat.username}
+          />
+          <div className="username" onClick={handleChatUserProfile}>
+            <h3>
+              {currentChat.isGroup ? currentChat.name : currentChat.username}
+            </h3>
+            {isTyping ? (
+              <span className="typing-indicator">
+                <span className="dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                typing...
+              </span>
+            ) : (
+              currentChat.isGroup &&
+              currentChat.members && (
+                <div className="group-members">
+                  {currentChat.members.map((m) => m.username).join(", ")}
+                </div>
+              )
             )}
           </div>
         </div>
         <Logout />
       </div>
+
       <div className="chat-messages">
-        {messages.map((message) => {
-          // Find the replied message text if replyTo is an ID or object
+        {messages.map((message, idx) => {
           let replyText = null;
           if (message.replyTo) {
-            if (typeof message.replyTo === 'object' && message.replyTo.message) {
+            if (
+              typeof message.replyTo === "object" &&
+              message.replyTo.message
+            ) {
               replyText = message.replyTo.message;
-            } else if (typeof message.replyTo === 'string') {
-              const refMsg = messages.find(m => m._id === message.replyTo);
-              replyText = refMsg ? refMsg.message : '(message)';
+            } else if (typeof message.replyTo === "string") {
+              const refMsg = messages.find((m) => m._id === message.replyTo);
+              replyText = refMsg ? refMsg.message : "(message)";
             }
           }
           return (
-            <div ref={scrollRef} key={message._id || uuidv4()}>
+            <motion.div
+              ref={scrollRef}
+              key={message._id || idx}
+              initial={{ opacity: 0, y: 10, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
               <div
-                className={`message ${message.fromSelf ? "sended" : "recieved"}`}
+                className={`message ${
+                  message.fromSelf ? "sended" : "recieved"
+                }`}
               >
                 <div className="content">
                   {replyText && (
-                    <div className="reply-preview" style={{ fontSize: '0.9rem', color: '#ffffff', background: '#333', borderLeft: '3px solid #8E75F0', padding: '0.2rem 0.7rem', marginBottom: '0.3rem', borderRadius: '0.5rem' }}>
-                      Replying to: {replyText}
+                    <div className="reply-preview">
+                      <span>Replying to:</span> {replyText}
                     </div>
                   )}
                   <p>{message.message}</p>
@@ -314,21 +332,45 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
                   )}
                 </div>
                 <div className="message-actions">
-                  <FaRegCopy title="Copy" onClick={() => handleCopyMessage(message.message)} />
-                  <FaReply title="Reply" onClick={() => handleReplyMessage(message)} />
+                  <button
+                    type="button"
+                    title="Copy"
+                    onClick={() => handleCopyMessage(message.message)}
+                  >
+                    <FaRegCopy />
+                  </button>
+                  <button
+                    type="button"
+                    title="Reply"
+                    onClick={() => handleReplyMessage(message)}
+                  >
+                    <FaReply />
+                  </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
+
       <div className="chat-input-container">
-        {replyTo && (
-          <ReplyPreview>
-            <span>Replying to: {replyTo.message}</span>
-            <button onClick={handleCancelReply}>X</button>
-          </ReplyPreview>
-        )}
+        <AnimatePresence>
+          {replyTo && (
+            <ReplyPreview
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.18 }}
+            >
+              <div className="reply-text">
+                <strong>Replying to:</strong> {replyTo.message}
+              </div>
+              <button onClick={handleCancelReply} aria-label="Cancel reply">
+                <FaTimes />
+              </button>
+            </ReplyPreview>
+          )}
+        </AnimatePresence>
         <ChatInput handleSendMsg={handleSendMsg} onTyping={handleTyping} />
       </div>
       <ToastContainer />
@@ -337,274 +379,290 @@ export default function ChatContainer({ currentChat, socket, showMobileBackButto
 }
 
 const Container = styled.div`
-  display: grid;
-  grid-template-rows: 10% 75% 15%;
-  gap: 0.1rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: hidden;
-  background: #000000;
-  border-radius: 0 24px 24px 0;
-  box-shadow: 0 8px 32px 0 #8E75F033;
-
-  @media screen and (min-width: 720px) and (max-width: 1080px) {
-    grid-template-rows: 15% 70% 15%;
-  }
+  background: #f8fafc;
 
   @media screen and (max-width: 719px) {
     height: 100vh !important;
     width: 100vw !important;
-    min-height: 100vh !important;
-    max-height: 100vh !important;
-    min-width: 100vw !important;
-    max-width: 100vw !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    grid-template-rows: 10% 75% 15%;
-    .chat-header, .chat-messages, .chat-input-container {
-      width: 100vw !important;
-      min-width: 100vw !important;
-      max-width: 100vw !important;
-    }
-    .chat-messages {
-      height: 75vh !important;
-      min-height: 75vh !important;
-      max-height: 75vh !important;
-      padding: 1rem 0.5rem !important;
-    }
-    .chat-header {
-      height: 10vh !important;
-      min-height: 10vh !important;
-      max-height: 10vh !important;
-      padding: 0 1rem !important;
-      border-radius: 0 !important;
-    }
-    .chat-input-container {
-      height: 15vh !important;
-      min-height: 15vh !important;
-      max-height: 15vh !important;
-      border-radius: 0 !important;
-      position: relative !important;
-      overflow: hidden !important;
-    }
   }
 
   .chat-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 2rem;
-    background: #111;
-    border-radius: 0 24px 0 0;
+    padding: 0.9rem 1.5rem;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    z-index: 2;
+
     .user-details {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.85rem;
+
       .mobile-back-btn {
-        display: none;
-        background: none;
-        border: none;
-        color: #ffffff;
-        margin-right: 0.2rem;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
-        padding: 0;
-        line-height: 1;
-        @media screen and (max-width: 719px) {
-          display: block;
-        }
-        .arrow-icon {
-          font-size: 1.5rem;
-          font-weight: bold;
-          line-height: 1;
-          display: inline-block;
-        }
       }
-      .avatar {
-        img {
-          height: 2.8rem;
-        }
-      }
+
       .username {
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+
         h3 {
-          color: #ffffff;
+          color: #0f172a;
+          font-size: 1.05rem;
           font-weight: 700;
         }
+
+        .group-members {
+          font-size: 0.78rem;
+          color: #64748b;
+          font-weight: 500;
+          max-width: 360px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
         .typing-indicator {
-          color: #ffffff;
-          font-size: 0.8rem;
-          font-style: italic;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          font-size: 0.78rem;
+          color: #2563eb;
+          font-weight: 600;
+
+          .dots {
+            display: inline-flex;
+            gap: 2px;
+            i {
+              width: 4px;
+              height: 4px;
+              border-radius: 50%;
+              background: #2563eb;
+              animation: bounceDot 1.2s infinite ease-in-out;
+              &:nth-child(2) {
+                animation-delay: 0.15s;
+              }
+              &:nth-child(3) {
+                animation-delay: 0.3s;
+              }
+            }
+          }
         }
       }
     }
   }
 
+  @keyframes bounceDot {
+    0%,
+    80%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.5;
+    }
+    40% {
+      transform: translateY(-3px);
+      opacity: 1;
+    }
+  }
+
   .chat-messages {
-    padding: 1.5rem 2.5rem;
+    flex: 1;
+    padding: 1.25rem 1.75rem;
     display: flex;
     flex-direction: column;
-    gap: 1.2rem;
-    overflow: auto;
-    &::-webkit-scrollbar {
-      width: 0.2rem;
-      &-thumb {
-        background-color: #8E75F0;
-        width: 0.1rem;
-        border-radius: 1rem;
-      }
+    gap: 0.75rem;
+    overflow-y: auto;
+    background: radial-gradient(
+        circle at 80% 10%,
+        rgba(219, 234, 254, 0.38) 0%,
+        transparent 50%
+      ),
+      #f8fafc;
+
+    @media screen and (max-width: 719px) {
+      padding: 1rem 0.9rem;
     }
+
     .message {
       display: flex;
-      align-items: flex-start;
-      position: relative;
+      align-items: flex-end;
+      gap: 0.5rem;
+
+      &:hover .message-actions {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
       .content {
-        max-width: 48%;
+        max-width: min(68%, 540px);
         overflow-wrap: break-word;
-        padding: 1.1rem 1.5rem;
-        font-size: 1.1rem;
-        border-radius: 1.5rem;
-        color: #ffffff;
+        padding: 0.75rem 1rem;
+        font-size: 0.96rem;
+        line-height: 1.45;
+        border-radius: 18px;
         position: relative;
-        box-shadow: 0 2px 8px 0 #8E75F022;
+
+        @media screen and (max-width: 719px) {
+          max-width: 82%;
+        }
+
+        .reply-preview {
+          font-size: 0.82rem;
+          padding: 0.35rem 0.65rem;
+          margin-bottom: 0.45rem;
+          border-radius: 8px;
+          border-left: 3px solid #2563eb;
+          background: rgba(255, 255, 255, 0.16);
+          span {
+            font-weight: 600;
+          }
+        }
+
+        p {
+          margin: 0;
+        }
+
         .message-status {
-          position: absolute;
-          bottom: -15px;
-          right: 0;
-          font-size: 0.8rem;
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 0.25rem;
+          .status-icon {
+            font-size: 0.72rem;
+            opacity: 0.85;
+            &.seen {
+              color: #bfdbfe;
+              opacity: 1;
+            }
+          }
+        }
+      }
+
+      .message-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        opacity: 0;
+        transform: translateY(2px);
+        transition: opacity 0.18s ease, transform 0.18s ease;
+
+        button {
+          width: 28px;
+          height: 28px;
+          border-radius: 8px;
+          border: 1px solid #e2e8f0;
+          background: #ffffff;
+          color: #64748b;
           display: flex;
           align-items: center;
-          gap: 0.2rem;
-          .status {
-            color: #ffffff;
-            &.sending {
-              font-style: italic;
-            }
-          }
-          .status-icon {
-            font-size: 0.8rem;
-            color: #ffffff;
-            &.seen {
-              color: #ffffff;
-            }
-          }
-        }
-        @media screen and (min-width: 720px) and (max-width: 1080px) {
-          max-width: 70%;
-        }
-      }
-      .message-actions {
-        display: none;
-        gap: 0.7rem;
-        align-items: center;
-        position: absolute;
-        top: -1.5rem;
-        left: 0;
-        background: #181818;
-        padding: 0.3rem 0.7rem;
-        border-radius: 0.5rem;
-        border: 1px solid #8E75F0;
-        box-shadow: 0 2px 8px 0 #8E75F044;
-        z-index: 10;
-        svg {
+          justify-content: center;
           cursor: pointer;
-          color: #ffffff;
-          font-size: 1rem;
-          transition: color 0.2s;
+          font-size: 0.75rem;
+          transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+
           &:hover {
-            color: #8E75F0;
-            filter: brightness(1.5);
+            color: #2563eb;
+            border-color: rgba(37, 99, 235, 0.3);
+            background: #eff6ff;
           }
         }
-      }
-      &:hover .message-actions {
-        display: flex;
       }
     }
+
     .sended {
       justify-content: flex-end;
+      flex-direction: row-reverse;
+
       .content {
-        background: #8E75F0;
-        color:hsl(0, 0.00%, 100.00%);
-        border-bottom-right-radius: 0.5rem;
-      }
-      .message-actions {
-        right: 0;
-        left: auto;
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        border-bottom-right-radius: 6px;
+        box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.45);
+
+        .reply-preview {
+          background: rgba(255, 255, 255, 0.16);
+          border-left-color: #bfdbfe;
+          color: #eff6ff;
+        }
       }
     }
+
     .recieved {
       justify-content: flex-start;
+
       .content {
-        background: #333;
-        color: #ffffff;
-        border-bottom-left-radius: 0.5rem;
-      }
-      .message-actions {
-        left: 0;
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        border-bottom-left-radius: 6px;
+        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+
+        .reply-preview {
+          background: #eff6ff;
+          border-left-color: #2563eb;
+          color: #334155;
+        }
       }
     }
   }
 
   .chat-input-container {
-    display: flex;
-    flex-direction: column;
-    background: #111;
-    border-radius: 0 0 24px 24px;
-    min-height: 15vh;
     position: relative;
+    background: #ffffff;
   }
 `;
 
-const ReplyPreview = styled.div`
-  background: #333;
-  color: #ffffff;
-  padding: 0.5rem 1rem;
-  border-left: 3px solid #8E75F0;
-  border-radius: 0.5rem;
-  margin: 0rem 8rem 0.5rem 5rem;
+const ReplyPreview = styled(motion.div)`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  position: relative;
-  z-index: 2;
-  max-height: 4rem;
-  overflow: hidden;
-  
-  @media screen and (max-width: 719px) {
-    margin: 0rem 1rem 0.3rem 1rem;
-    padding: 0.4rem 0.8rem;
-    max-height: 3.5rem;
-  }
-  
-  span {
+  gap: 0.75rem;
+  background: #eff6ff;
+  border-top: 1px solid rgba(37, 99, 235, 0.18);
+  border-left: 4px solid #2563eb;
+  padding: 0.55rem 1.25rem;
+  color: #1e293b;
+  font-size: 0.86rem;
+
+  .reply-text {
     flex: 1;
-    line-height: 1.2;
-    max-height: 2.4rem;
+    min-width: 0;
+    white-space: nowrap;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    word-wrap: break-word;
-    margin-right: 0.5rem;
-    font-size: 0.9rem;
-    
-    @media screen and (max-width: 719px) {
-      font-size: 0.85rem;
-      max-height: 2.1rem;
-      margin-right: 0.3rem;
+    text-overflow: ellipsis;
+    strong {
+      color: #2563eb;
     }
   }
-  
+
   button {
-    background: none;
+    background: transparent;
     border: none;
-    color: #ffffff;
+    color: #64748b;
     cursor: pointer;
-    font-weight: 700;
-    font-size: 1rem;
-    flex-shrink: 0;
-    padding: 0;
-    margin-left: 0.5rem;
-    
-    @media screen and (max-width: 719px) {
-      font-size: 0.9rem;
-      margin-left: 0.3rem;
+    display: flex;
+    align-items: center;
+    padding: 0.25rem;
+    border-radius: 6px;
+    &:hover {
+      color: #2563eb;
+      background: rgba(37, 99, 235, 0.1);
     }
-  }`;
+  }
+`;

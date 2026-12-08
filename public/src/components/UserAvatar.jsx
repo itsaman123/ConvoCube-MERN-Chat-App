@@ -1,24 +1,30 @@
 import React from "react";
 import styled from "styled-components";
 
-const UserAvatar = ({ image, onClick, name }) => {
-  // Function to get first 2 unique characters from name
-  const getFirstTwoUniqueChars = (name) => {
-    if (!name || name.length === 0) return "U";
-    const chars = name.split('').filter((char, index, arr) => arr.indexOf(char) === index);
-    return chars.slice(0, 2).join('').toUpperCase() || name.slice(0, 2).toUpperCase();
+const UserAvatar = ({ image, onClick, name, size = 42 }) => {
+  const getFirstTwoUniqueChars = (rawName) => {
+    if (!rawName || rawName.length === 0) return "U";
+    const chars = rawName
+      .split("")
+      .filter((char, index, arr) => arr.indexOf(char) === index);
+    return (
+      chars.slice(0, 2).join("").toUpperCase() ||
+      rawName.slice(0, 2).toUpperCase()
+    );
   };
 
-  // Generate fallback avatar if no image is provided
   const getFallbackAvatar = () => {
     const initials = getFirstTwoUniqueChars(name || "User");
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(initials)}&background=8E75F0&color=ffffff&rounded=true&size=200&font-size=0.4&bold=true`;
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(
+      initials
+    )}&background=2563EB&color=ffffff&rounded=true&size=200&font-size=0.4&bold=true`;
   };
 
   const avatarSrc = image || getFallbackAvatar();
 
   return (
     <AvatarContainer
+      $size={size}
       onClick={onClick}
       tabIndex={onClick ? 0 : undefined}
       style={onClick ? { cursor: "pointer" } : {}}
@@ -30,17 +36,22 @@ const UserAvatar = ({ image, onClick, name }) => {
 };
 
 const AvatarContainer = styled.div`
-  width: 41px;
-  height: 41px;
+  width: ${(props) => props.$size}px;
+  height: ${(props) => props.$size}px;
+  min-width: ${(props) => props.$size}px;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
-  border: 2.5px solid #8E75F0;
-  background: #111;
-  box-shadow: 0 2px 8px 0 #8E75F044;
-  margin-left: 0.5rem;
+  border: 2px solid rgba(37, 99, 235, 0.35);
+  background: #eff6ff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    border-color: #2563eb;
+  }
 
   img {
     width: 100%;

@@ -2,20 +2,32 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import styled from "styled-components";
 import { useNavigate, Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import Logo from "../assets/logo.png";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { registerRoute } from "../utils/APIRoutes";
+import ThreeBackground from "../components/three/ThreeBackground";
+import {
+  SpotlightCard,
+  SplitText,
+  BlurText,
+  Magnet,
+  ClickSpark,
+} from "../components/reactbits";
 
 export default function Register() {
   const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const toastOptions = {
     position: "bottom-right",
-    autoClose: 8000,
+    autoClose: 6000,
     pauseOnHover: true,
     draggable: true,
-    theme: "dark",
+    theme: "light",
   };
+
   const [values, setValues] = useState({
     username: "",
     email: "",
@@ -43,13 +55,13 @@ export default function Register() {
       return false;
     } else if (username.length < 3) {
       toast.error(
-        "Username should be greater than 3 characters.",
+        "Username should be at least 3 characters.",
         toastOptions
       );
       return false;
     } else if (password.length < 8) {
       toast.error(
-        "Password should be equal or greater than 8 characters.",
+        "Password should be at least 8 characters.",
         toastOptions
       );
       return false;
@@ -57,220 +69,274 @@ export default function Register() {
       toast.error("Email is required.", toastOptions);
       return false;
     }
-
     return true;
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (handleValidation()) {
-      const { email, username, password } = values;
-      const { data } = await axios.post(registerRoute, {
-        username,
-        email,
-        password,
-      });
+      try {
+        setIsSubmitting(true);
+        const { email, username, password } = values;
+        const { data } = await axios.post(registerRoute, {
+          username,
+          email,
+          password,
+        });
 
-      if (data.status === false) {
-        toast.error(data.msg, toastOptions);
-      }
-      if (data.status === true) {
-        localStorage.setItem(
-          process.env.REACT_APP_LOCALHOST_KEY,
-          JSON.stringify(data.user)
-        );
-        navigate("/");
+        if (data.status === false) {
+          toast.error(data.msg, toastOptions);
+        }
+        if (data.status === true) {
+          localStorage.setItem(
+            process.env.REACT_APP_LOCALHOST_KEY,
+            JSON.stringify(data.user)
+          );
+          navigate("/");
+        }
+      } catch (err) {
+        toast.error("Registration failed. Please try again.", toastOptions);
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
 
   return (
     <>
-      <FormContainer>
-        <form action="" onSubmit={(event) => handleSubmit(event)}>
-          <div className="brand">
-            <img src={Logo} alt="logo" />
-            <h1>Convocube</h1>
-          </div>
-          <input
-            type="text"
-            placeholder="Username"
-            name="username"
-            onChange={(e) => handleChange(e)}
-          />
-          <input
-            type="email"
-            placeholder="Email"
-            name="email"
-            onChange={(e) => handleChange(e)}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            name="password"
-            onChange={(e) => handleChange(e)}
-          />
-          <input
-            type="password"
-            placeholder="Confirm Password"
-            name="confirmPassword"
-            onChange={(e) => handleChange(e)}
-          />
-          <button type="submit">Create User</button>
-          <span>
-            Already have an account ? <Link to="/login">Login.</Link>
-          </span>
-        </form>
-      </FormContainer>
+      <ThreeBackground intensity={1} />
+      <ClickSpark sparkColor="#2563EB">
+        <PageWrapper>
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            style={{ width: "100%", maxWidth: "440px", zIndex: 2 }}
+          >
+            <SpotlightCard>
+              <Form onSubmit={handleSubmit}>
+                <div className="brand">
+                  <div className="logo-badge">
+                    <img src={Logo} alt="ConvoCube logo" />
+                  </div>
+                  <div className="brand-text">
+                    <h1>
+                      <SplitText text="Join ConvoCube" delay={0.035} />
+                    </h1>
+                    <p className="subtitle">
+                      <BlurText text="Create your account to start messaging" />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="fields">
+                  <div className="input-group">
+                    <label htmlFor="username">Username</label>
+                    <input
+                      id="username"
+                      type="text"
+                      placeholder="Choose a username"
+                      name="username"
+                      onChange={handleChange}
+                      autoComplete="username"
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label htmlFor="email">Email</label>
+                    <input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      name="email"
+                      onChange={handleChange}
+                      autoComplete="email"
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label htmlFor="password">Password</label>
+                    <input
+                      id="password"
+                      type="password"
+                      placeholder="At least 8 characters"
+                      name="password"
+                      onChange={handleChange}
+                      autoComplete="new-password"
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label htmlFor="confirmPassword">Confirm Password</label>
+                    <input
+                      id="confirmPassword"
+                      type="password"
+                      placeholder="Re-enter your password"
+                      name="confirmPassword"
+                      onChange={handleChange}
+                      autoComplete="new-password"
+                    />
+                  </div>
+                </div>
+
+                <Magnet style={{ width: "100%" }} strength={0.18}>
+                  <motion.button
+                    type="submit"
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.985 }}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Creating Account..." : "Create Account"}
+                  </motion.button>
+                </Magnet>
+
+                <span className="footer-link">
+                  Already have an account? <Link to="/login">Sign in</Link>
+                </span>
+              </Form>
+            </SpotlightCard>
+          </motion.div>
+        </PageWrapper>
+      </ClickSpark>
       <ToastContainer />
     </>
   );
 }
 
-const FormContainer = styled.div`
-  height: 100vh;
+const PageWrapper = styled.div`
+  min-height: 100vh;
   width: 100vw;
   display: flex;
-  flex-direction: column;
   justify-content: center;
-  gap: 1rem;
   align-items: center;
-  background: #000000;
-  padding: 1rem;
-  box-sizing: border-box;
-  
+  padding: 1.5rem;
+  position: relative;
+  z-index: 1;
+`;
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 2.3rem 2.4rem;
+
+  @media (max-width: 480px) {
+    padding: 1.75rem 1.4rem;
+    gap: 1rem;
+  }
+
   .brand {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 1rem;
-    justify-content: center;
-    img {
-      height: 4rem;
-      
-      @media (max-width: 768px) {
-        height: 4rem;
-      }
-      
-      @media (max-width: 480px) {
-        height: 3rem;
+    gap: 0.7rem;
+    text-align: center;
+
+    .logo-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.25);
+      img {
+        height: 36px;
+        width: auto;
       }
     }
+
     h1 {
-      color: #ffffff;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      font-weight: 700;
-      font-size: 1.8rem;
-      
-      @media (max-width: 768px) {
-        font-size: 1.5rem;
-        letter-spacing: 1px;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+  }
+
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    input {
+      background: #f8fafc;
+      padding: 0.8rem 1rem;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      color: #0f172a;
+      width: 100%;
+      font-size: 0.94rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease,
+        background-color 0.2s ease;
+
+      &::placeholder {
+        color: #94a3b8;
       }
-      
-      @media (max-width: 480px) {
-        font-size: 1.2rem;
-        letter-spacing: 0.5px;
+
+      &:focus {
+        background: #ffffff;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        outline: none;
       }
     }
   }
 
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    background: #000000;
-    border-radius: 2rem;
-    padding: 2.5rem 4rem;
-    box-shadow: 0 8px 32px 0 #8E75F033;
-    border: 1.5px solid #8E75F0;
-    backdrop-filter: blur(8px);
-    width: 100%;
-    max-width: 400px;
-    
-    @media (max-width: 768px) {
-      padding: 2rem 3rem;
-      gap: 1.5rem;
-      border-radius: 1.5rem;
-    }
-    
-    @media (max-width: 480px) {
-      padding: 1.5rem 2rem;
-      gap: 1.2rem;
-      border-radius: 1rem;
-    }
-  }
-  
-  input {
-    background: #333;
-    padding: 0.8rem;
-    border: 0.1rem solid #8E75F0;
-    border-radius: 0.7rem;
-    color: #ffffff;
-    width: 100%;
-    font-size: 1rem;
-    transition: border 0.2s;
-    box-sizing: border-box;
-    
-    @media (max-width: 480px) {
-      padding: 0.8rem;
-      font-size: 0.9rem;
-    }
-    
-    &:focus {
-      border: 0.1rem solid #8E75F0;
-      outline: none;
-    }
-  }
-  
   button {
-    background: #8E75F0;
+    width: 100%;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
     color: #ffffff;
-    padding: 0.8rem 1.5rem;
+    padding: 0.9rem 1.5rem;
     border: none;
-    font-weight: bold;
+    font-weight: 600;
     cursor: pointer;
-    border-radius: 0.7rem;
-    font-size: 1rem;
-    text-transform: uppercase;
-    box-shadow: 0 2px 8px 0 #8E75F044;
-    transition: background 0.2s;
-    
-    @media (max-width: 768px) {
-      padding: 0.8rem 1.5rem;
-      font-size: 0.9rem;
+    border-radius: 12px;
+    font-size: 0.96rem;
+    box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.45);
+    transition: box-shadow 0.2s ease, filter 0.2s ease;
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 14px 28px -6px rgba(37, 99, 235, 0.55);
     }
-    
-    @media (max-width: 480px) {
-      padding: 0.7rem 1.2rem;
-      font-size: 0.8rem;
-    }
-    
-    &:hover {
-      background: #7A5FD0;
-    }
-    
-    &:active {
-      transform: scale(0.98);
+
+    &:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
     }
   }
-  
-  span {
-    color: #ffffff;
-    text-transform: uppercase;
+
+  .footer-link {
+    color: #64748b;
     text-align: center;
-    font-size: 0.9rem;
-    
-    @media (max-width: 480px) {
-      font-size: 0.8rem;
-    }
-    
+    font-size: 0.88rem;
+
     a {
-      color: #ffffff;
+      color: #2563eb;
       text-decoration: none;
-      font-weight: bold;
+      font-weight: 600;
       transition: color 0.2s;
       &:hover {
-        color: #8E75F0;
+        color: #1d4ed8;
+        text-decoration: underline;
       }
     }
   }

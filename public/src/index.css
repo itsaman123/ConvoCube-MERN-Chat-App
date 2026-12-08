@@ -1,4 +1,21 @@
-@import url("https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+:root {
+  --bg-primary: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-tint: #eff6ff;
+  --blue-primary: #2563eb;
+  --blue-hover: #1d4ed8;
+  --blue-light: #3b82f6;
+  --blue-soft: #dbeafe;
+  --blue-border: rgba(37, 99, 235, 0.16);
+  --blue-glow: rgba(37, 99, 235, 0.22);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --shadow-card: 0 20px 50px -12px rgba(37, 99, 235, 0.14), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+}
 
 * {
   margin: 0;
@@ -8,29 +25,53 @@
 
 body,
 button,
-input {
-  font-family: "Josefin Sans", sans-serif;
+input,
+textarea {
+  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
 }
 
 body {
   min-height: 100vh;
   min-width: 100vw;
-  background: #111;
-  color: #00fff7;
-  overflow: hidden;
+  background: linear-gradient(135deg, #ffffff 0%, #f0f6ff 55%, #e0edff 100%);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  background: #111;
+  width: 6px;
+  height: 6px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #00fff7;
-  border-radius: 8px;
+  background: rgba(37, 99, 235, 0.28);
+  border-radius: 999px;
 }
 
-.Toastify__toast-theme--dark {
-  background-color: #111 !important;
-  color: #00fff7 !important;
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.5);
+}
+
+.Toastify__toast {
+  border-radius: 14px !important;
+  font-family: "Inter", sans-serif !important;
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.15) !important;
+  border: 1px solid rgba(37, 99, 235, 0.15) !important;
+}
+
+.Toastify__toast-theme--light {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.Toastify__progress-bar--success,
+.Toastify__progress-bar--info {
+  background: #2563eb !important;
 }
