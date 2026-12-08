@@ -50,7 +50,8 @@ export default function ChatContainer({
   }, [currentChat]);
 
   useEffect(() => {
-    if (socket.current) {
+    const currentSocket = socket.current;
+    if (currentSocket) {
       const handleMsgReceive = (data) => {
         if (currentChat.isGroup) {
           if (data.to === currentChat._id) {
@@ -109,20 +110,18 @@ export default function ChatContainer({
         }
       };
 
-      socket.current.on("msg-recieve", handleMsgReceive);
-      socket.current.on("user-typing", handleUserTyping);
-      socket.current.on("user-stopped-typing", handleUserStoppedTyping);
-      socket.current.on("msg-delivered", handleMsgDelivered);
-      socket.current.on("msg-seen", handleMsgSeen);
+      currentSocket.on("msg-recieve", handleMsgReceive);
+      currentSocket.on("user-typing", handleUserTyping);
+      currentSocket.on("user-stopped-typing", handleUserStoppedTyping);
+      currentSocket.on("msg-delivered", handleMsgDelivered);
+      currentSocket.on("msg-seen", handleMsgSeen);
 
       return () => {
-        if (socket.current) {
-          socket.current.off("msg-recieve", handleMsgReceive);
-          socket.current.off("user-typing", handleUserTyping);
-          socket.current.off("user-stopped-typing", handleUserStoppedTyping);
-          socket.current.off("msg-delivered", handleMsgDelivered);
-          socket.current.off("msg-seen", handleMsgSeen);
-        }
+        currentSocket.off("msg-recieve", handleMsgReceive);
+        currentSocket.off("user-typing", handleUserTyping);
+        currentSocket.off("user-stopped-typing", handleUserStoppedTyping);
+        currentSocket.off("msg-delivered", handleMsgDelivered);
+        currentSocket.off("msg-seen", handleMsgSeen);
       };
     }
   }, [currentChat, socket]);

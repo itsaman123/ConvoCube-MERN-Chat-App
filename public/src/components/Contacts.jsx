@@ -9,6 +9,23 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { SplitText, Magnet, AnimatedListItem } from "./reactbits";
 
+const getFirstTwoUniqueChars = (name) => {
+  if (!name || name.length === 0) return "G";
+  const chars = name
+    .split("")
+    .filter((char, index, arr) => arr.indexOf(char) === index);
+  return (
+    chars.slice(0, 2).join("").toUpperCase() || name.slice(0, 2).toUpperCase()
+  );
+};
+
+const generateGroupAvatar = (name) => {
+  const baseChars = getFirstTwoUniqueChars(name);
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    baseChars
+  )}&background=2563EB&color=ffffff&rounded=true&size=200&font-size=0.4&bold=true`;
+};
+
 export default function Contacts({ contacts, changeChat }) {
   const [currentUserName, setCurrentUserName] = useState(undefined);
   const [currentUserImage, setCurrentUserImage] = useState(undefined);
@@ -23,23 +40,6 @@ export default function Contacts({ contacts, changeChat }) {
   const [pinnedChats, setPinnedChats] = useState([]);
   const [showContactsList, setShowContactsList] = useState(true);
   const navigate = useNavigate();
-
-  const getFirstTwoUniqueChars = (name) => {
-    if (!name || name.length === 0) return "G";
-    const chars = name
-      .split("")
-      .filter((char, index, arr) => arr.indexOf(char) === index);
-    return (
-      chars.slice(0, 2).join("").toUpperCase() || name.slice(0, 2).toUpperCase()
-    );
-  };
-
-  const generateGroupAvatar = (name) => {
-    const baseChars = getFirstTwoUniqueChars(name);
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(
-      baseChars
-    )}&background=2563EB&color=ffffff&rounded=true&size=200&font-size=0.4&bold=true`;
-  };
 
   useEffect(() => {
     const fetchUserData = async () => {
