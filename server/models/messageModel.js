@@ -29,7 +29,7 @@ const MessageSchema = mongoose.Schema(
     },
     messageType: {
       type: String,
-      enum: ["text", "file", "image" | "video"],
+      enum: ["text", "file", "image", "video"],
       default: "text"
     },
     content: {

@@ -60,6 +60,8 @@ export default function ChatContainer({
               message: data.msg,
               status: data.status,
               from: data.from,
+              _id: data.messageId,
+              replyTo: data.replyTo || null,
             });
           }
         } else {
@@ -69,6 +71,8 @@ export default function ChatContainer({
               message: data.msg,
               status: data.status,
               from: data.from,
+              _id: data.messageId,
+              replyTo: data.replyTo || null,
             });
           }
         }
@@ -165,7 +169,7 @@ export default function ChatContainer({
       replyTo: replyTo ? replyTo._id : null,
     });
 
-    await axios.post(sendMessageRoute, {
+    const response = await axios.post(sendMessageRoute, {
       from: data._id,
       to: currentChat._id,
       message: msg,
@@ -173,12 +177,14 @@ export default function ChatContainer({
       replyTo: replyTo ? replyTo._id : null,
     });
 
+    const savedId = response.data?.data?._id || messageId;
+
     const msgs = [...messages];
     msgs.push({
       fromSelf: true,
       message: msg,
       status: "sent",
-      _id: messageId,
+      _id: savedId,
       replyTo: replyTo ? { ...replyTo } : null,
     });
     setMessages(msgs);
@@ -308,6 +314,7 @@ export default function ChatContainer({
             <motion.div
               ref={scrollRef}
               key={message._id || idx}
+              style={{ width: "100%" }}
               initial={{ opacity: 0, y: 10, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
@@ -500,6 +507,7 @@ const Container = styled.div`
     }
 
     .message {
+      width: 100%;
       display: flex;
       align-items: flex-end;
       gap: 0.5rem;
@@ -585,7 +593,7 @@ const Container = styled.div`
     }
 
     .sended {
-      justify-content: flex-end;
+      justify-content: flex-start;
       flex-direction: row-reverse;
 
       .content {

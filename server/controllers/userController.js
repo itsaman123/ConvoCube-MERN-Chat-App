@@ -11,8 +11,11 @@ module.exports.login = async (req, res, next) => {
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid)
       return res.json({ msg: "Incorrect Username or Password", status: false });
-    delete user.password;
-    return res.json({ status: true, user });
+    user.isOnline = true;
+    await user.save();
+    const userObj = user.toObject();
+    delete userObj.password;
+    return res.json({ status: true, user: userObj });
   } catch (ex) {
     next(ex);
   }
@@ -33,8 +36,9 @@ module.exports.register = async (req, res, next) => {
       username,
       password: hashedPassword,
     });
-    delete user.password;
-    return res.json({ status: true, user });
+    const userObj = user.toObject();
+    delete userObj.password;
+    return res.json({ status: true, user: userObj });
   } catch (ex) {
     next(ex);
   }
@@ -43,12 +47,10 @@ module.exports.register = async (req, res, next) => {
 module.exports.getAllUsers = async (req, res, next) => {
   try {
     const { skip, limit } = req.query;
-    const users = await Users.find({ _id: { $ne: req.params.id } }).select([
-      "email",
-      "username",
-      "avatarImage",
-      "_id",
-    ]).skip(skip).limit(limit);
+    const users = await Users.find({ _id: { $ne: req.params.id } })
+      .select(["email", "username", "avatarImage", "isOnline", "lastSeen", "_id"])
+      .skip(Number(skip) || 0)
+      .limit(Number(limit) || 0);
     return res.json(users);
   } catch (ex) {
     next(ex);
@@ -67,6 +69,9 @@ module.exports.setAvatar = async (req, res, next) => {
       },
       { new: true }
     );
+    if (!userData) {
+      return res.status(404).json({ msg: "User not found", isSet: false });
+    }
     return res.json({
       isSet: userData.isAvatarImageSet,
       image: userData.avatarImage,
@@ -76,11 +81,29 @@ module.exports.setAvatar = async (req, res, next) => {
   }
 };
 
-module.exports.logOut = (req, res, next) => {
+module.exports.logOut = async (req, res, next) => {
   try {
-    if (!req.params.id) return res.json({ msg: "Users id is required " });
-    onlineUsers.delete(req.params.id);
-    return res.status(200).send();
+    if (!req.params.id) return res.status(400).json({ msg: "User id is required" });
+    if (global.onlineUsers) {
+      global.onlineUsers.delete(req.params.id);
+    }
+    await Users.findByIdAndUpdate(req.params.id, {
+      isOnline: false,
+      lastSeen: new Date(),
+    });
+    return res.status(200).json({ status: true, msg: "Logged out successfully" });
+  } catch (ex) {
+    next(ex);
+  }
+};
+
+module.exports.getCurrentUser = async (req, res, next) => {
+  try {
+    const user = await Users.findById(req.params.id).select("-password").lean();
+    if (!user) {
+      return res.status(404).json({ status: false, msg: "User not found" });
+    }
+    return res.json({ status: true, user });
   } catch (ex) {
     next(ex);
   }

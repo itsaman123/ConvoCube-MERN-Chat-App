@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import styled from "styled-components";
 import { motion } from "framer-motion";
-import { allUsersRoute, host } from "../utils/APIRoutes";
+import { allUsersRoute, currentUserRoute, host } from "../utils/APIRoutes";
 import ChatContainer from "../components/ChatContainer";
 import Contacts from "../components/Contacts";
 import Welcome from "../components/Welcome";
@@ -29,14 +29,31 @@ export default function Chat() {
 
   useEffect(() => {
     const checkUser = async () => {
-      if (!localStorage.getItem(process.env.REACT_APP_LOCALHOST_KEY)) {
+      const storedRaw = localStorage.getItem(process.env.REACT_APP_LOCALHOST_KEY);
+      if (!storedRaw) {
         navigate("/login");
-      } else {
-        setCurrentUser(
-          await JSON.parse(
-            localStorage.getItem(process.env.REACT_APP_LOCALHOST_KEY)
-          )
-        );
+        return;
+      }
+      const storedUser = JSON.parse(storedRaw);
+      try {
+        const res = await axios.get(`${currentUserRoute}/${storedUser._id}`);
+        if (res.data?.status && res.data.user) {
+          localStorage.setItem(
+            process.env.REACT_APP_LOCALHOST_KEY,
+            JSON.stringify(res.data.user)
+          );
+          setCurrentUser(res.data.user);
+        } else {
+          localStorage.removeItem(process.env.REACT_APP_LOCALHOST_KEY);
+          navigate("/login");
+        }
+      } catch (err) {
+        if (err.response && err.response.status === 404) {
+          localStorage.removeItem(process.env.REACT_APP_LOCALHOST_KEY);
+          navigate("/login");
+        } else {
+          setCurrentUser(storedUser);
+        }
       }
     };
     checkUser();

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
-import Logo from "../assets/logo.png";
+import ConvoCubeLogo from "./ConvoCubeLogo";
 import UserAvatar from "./UserAvatar";
 import { FaThumbtack, FaPlus, FaSearch } from "react-icons/fa";
 import axios from "axios";
@@ -247,7 +247,7 @@ export default function Contacts({ contacts, changeChat }) {
           >
             <div className="brand-left">
               <div className="brand-logo">
-                <img src={Logo} alt="ConvoCube" />
+                <ConvoCubeLogo size={24} />
               </div>
               <h3>
                 <SplitText text="ConvoCube" delay={0.03} />

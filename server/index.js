@@ -117,6 +117,8 @@ if (true) {
                   msg: data.msg,
                   from: data.from,
                   to: data.to,
+                  messageId: data.messageId,
+                  replyTo: data.replyTo || null,
                   status: "sent",
                   isGroup: true,
                   groupName: group.name
@@ -131,6 +133,8 @@ if (true) {
             socket.to(sendUserSocket).emit("msg-recieve", {
               msg: data.msg,
               from: data.from,
+              messageId: data.messageId,
+              replyTo: data.replyTo || null,
               status: "sent"
             });
           }

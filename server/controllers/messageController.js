@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Messages = require("../models/messageModel");
 const Users = require("../models/userModel");
 const Group = require("../models/groupModel");
@@ -14,14 +15,20 @@ module.exports.getMessages = async (req, res, next) => {
       // This is a group chat - get messages where 'to' is the group ID
       messages = await Messages.find({
         to: to
-      }).sort({ updatedAt: 1 }).limit(limit).skip(skip);
+      })
+        .sort({ updatedAt: 1 })
+        .skip(Number(skip) || 0)
+        .limit(Number(limit) || 0);
     } else {
       // This is an individual chat
       messages = await Messages.find({
         users: {
           $all: [from, to],
         },
-      }).sort({ updatedAt: 1 }).limit(limit).skip(skip);
+      })
+        .sort({ updatedAt: 1 })
+        .skip(Number(skip) || 0)
+        .limit(Number(limit) || 0);
     }
 
     const projectedMessages = messages.map((msg) => {
@@ -46,6 +53,9 @@ module.exports.addMessage = async (req, res, next) => {
     // Check if this is a group message
     const group = await Group.findById(to);
 
+    const validReplyTo =
+      replyTo && mongoose.Types.ObjectId.isValid(replyTo) ? replyTo : null;
+
     let messageData;
     if (group) {
       // This is a group message
@@ -57,7 +67,7 @@ module.exports.addMessage = async (req, res, next) => {
         toModel: 'Group', // Set the model reference
         chatId: to,
         messageId: messageId,
-        replyTo: replyTo,
+        replyTo: validReplyTo,
         status: "sent" // Set status to sent when storing in database
       });
     } else {
@@ -69,12 +79,20 @@ module.exports.addMessage = async (req, res, next) => {
         to: to, // Store the recipient ID as 'to'
         toModel: 'Users', // Set the model reference
         messageId: messageId,
-        replyTo: replyTo,
+        replyTo: validReplyTo,
         status: "sent" // Set status to sent when storing in database
       });
     }
 
-    if (messageData) return res.json({ msg: "Message sent successfully." });
+    if (messageData) {
+      return res.json({
+        msg: "Message sent successfully.",
+        data: {
+          _id: messageData._id,
+          status: messageData.status,
+        },
+      });
+    }
     else return res.json({ msg: "Failed to send message to the database" });
   } catch (ex) {
     next(ex);

@@ -3,7 +3,7 @@ import axios from "axios";
 import styled from "styled-components";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import Logo from "../assets/logo.png";
+import ConvoCubeLogo from "../components/ConvoCubeLogo";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { loginRoute } from "../utils/APIRoutes";
@@ -91,7 +91,7 @@ export default function Login() {
               <Form onSubmit={handleSubmit}>
                 <div className="brand">
                   <div className="logo-badge">
-                    <img src={Logo} alt="ConvoCube logo" />
+                    <ConvoCubeLogo size={42} />
                   </div>
                   <div className="brand-text">
                     <h1>
